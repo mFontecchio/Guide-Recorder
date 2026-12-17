@@ -1,0 +1,16 @@
+{
+  "name": "guide-recorder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension for recording point-and-click how-to guides.",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "icons": "python scripts/make_icons.py",
+    "package": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

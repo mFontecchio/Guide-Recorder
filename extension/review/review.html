@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Review guide · Guide Recorder</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-info">
+      <input id="guide-title" class="guide-title" type="text" aria-label="Guide title" placeholder="Guide title">
+      <textarea id="guide-desc" class="guide-desc" rows="1" aria-label="Guide description" placeholder="Add a short description (optional)"></textarea>
+    </div>
+    <div class="exports" role="toolbar" aria-label="Export">
+      <span class="exports-label">Export</span>
+      <button class="btn" type="button" data-export="video" title="Animated walkthrough video">Video</button>
+      <button class="btn" type="button" data-export="zip" title="ZIP of annotated screenshots">Screenshots</button>
+      <button class="btn" type="button" data-export="html" title="Single self-contained HTML page">HTML</button>
+      <button class="btn" type="button" data-export="md" title="Markdown file plus images (works in Azure DevOps wikis)">Markdown</button>
+      <button class="btn" type="button" data-export="pdf" title="Print or save as PDF">PDF</button>
+      <button class="btn" type="button" data-export="json" title="Project file you can import and edit later">JSON</button>
+      <button class="btn btn-primary" type="button" data-export="teams">Share to Teams</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Steps">
+      <div class="sidebar-head">
+        <h2>Steps <span id="step-count" class="muted"></span></h2>
+      </div>
+      <ol id="step-list" class="step-list"></ol>
+      <div class="sidebar-foot">
+        <button id="btn-add-note" class="btn btn-sm" type="button">+ Note step</button>
+        <label class="btn btn-sm">+ Image step<input id="add-image" type="file" accept="image/*" hidden></label>
+      </div>
+    </aside>
+
+    <main class="editor" id="editor">
+      <div id="no-steps" class="empty" hidden>
+        <p>This guide has no steps yet. Use “Continue recording” in the side panel, or add a note or image step.</p>
+      </div>
+      <div id="step-editor" hidden>
+        <div class="step-fields">
+          <div class="field-row">
+            <span id="ed-num" class="step-num big"></span>
+            <input id="ed-title" type="text" class="ed-title" aria-label="Step title">
+          </div>
+          <textarea id="ed-desc" rows="2" placeholder="Extra detail for this step (optional)" aria-label="Step description"></textarea>
+          <p id="ed-url" class="ed-url muted"></p>
+        </div>
+
+        <div class="tools" role="toolbar" aria-label="Annotation tools">
+          <div class="tool-group" role="radiogroup" aria-label="Canvas tool">
+            <label class="tool"><input type="radio" name="tool" value="highlight" checked> Highlight box</label>
+            <label class="tool"><input type="radio" name="tool" value="click"> Click point</label>
+            <label class="tool"><input type="radio" name="tool" value="redact"> Redact</label>
+          </div>
+          <div class="tool-group">
+            <label class="check"><input type="checkbox" id="show-highlight"> Show highlight</label>
+            <label class="check"><input type="checkbox" id="show-click"> Show click</label>
+          </div>
+          <div class="tool-group">
+            <button id="btn-clear-redactions" class="btn btn-sm" type="button">Clear redactions</button>
+            <label class="btn btn-sm">Replace image<input id="replace-image" type="file" accept="image/*" hidden></label>
+            <button id="btn-duplicate" class="btn btn-sm" type="button">Duplicate</button>
+            <button id="btn-delete" class="btn btn-sm btn-danger" type="button">Delete step</button>
+          </div>
+        </div>
+        <p id="tool-hint" class="hint"></p>
+
+        <div class="canvas-wrap">
+          <canvas id="canvas" aria-label="Step screenshot with annotations"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Progress -->
+  <dialog id="progress-dialog">
+    <h3 id="progress-title">Exporting…</h3>
+    <progress id="progress-bar" max="1" value="0"></progress>
+    <p id="progress-note" class="hint"></p>
+    <div class="dialog-actions"><button id="progress-cancel" class="btn" type="button" hidden>Cancel</button></div>
+  </dialog>
+
+  <!-- Video -->
+  <dialog id="video-dialog">
+    <form method="dialog" id="video-form">
+      <h3>Export video</h3>
+      <p class="hint">Plays each step with an animated cursor, click effect and caption. Rendering runs in real time, so keep this tab visible until it finishes.</p>
+      <label for="video-seconds">Seconds per step</label>
+      <input id="video-seconds" type="number" min="2" max="15" step="0.5" value="4">
+      <label for="video-size">Resolution</label>
+      <select id="video-size">
+        <option value="1920x1080">1080p (1920 × 1080)</option>
+        <option value="1280x720">720p (1280 × 720)</option>
+      </select>
+      <label class="check"><input type="checkbox" id="video-zoom" checked> Zoom in on each click</label>
+      <p id="video-format" class="hint"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-ghost">Cancel</button>
+        <button value="ok" class="btn btn-primary">Render video</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="video-result">
+    <h3>Video ready</h3>
+    <video id="video-preview" controls></video>
+    <div class="dialog-actions">
+      <button id="video-close" class="btn btn-ghost" type="button">Close</button>
+      <button id="video-download" class="btn btn-primary" type="button">Download</button>
+    </div>
+  </dialog>
+
+  <!-- Teams -->
+  <dialog id="teams-dialog" class="wide">
+    <h3>Share to Microsoft Teams</h3>
+
+    <section class="teams-section">
+      <h4>1. Paste into any chat</h4>
+      <p class="hint">Copies the whole guide (titles, descriptions and screenshots). Then paste it into a Teams chat or channel with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+      <div class="inline">
+        <button id="teams-copy" class="btn btn-primary" type="button">Copy guide</button>
+        <input id="teams-users" type="text" placeholder="Optional: people to chat with (emails, comma separated)">
+        <button id="teams-open" class="btn" type="button">Open Teams chat</button>
+      </div>
+      <details>
+        <summary>Copy one screenshot at a time</summary>
+        <p class="hint">Use this if your Teams client drops images from the full paste.</p>
+        <ol id="teams-steps" class="teams-steps"></ol>
+      </details>
+    </section>
+
+    <section class="teams-section">
+      <h4>2. Post through a Teams Workflow webhook</h4>
+      <p class="hint">In Teams, create a Workflow from the template “Send webhook alerts to a chat” (or “…to a channel”) and paste its URL here. Teams limits messages to about 28 KB, so this posts the step text as a card. Add a link to the exported HTML or video (for example on SharePoint) to include the screenshots.</p>
+      <label for="teams-webhook">Webhook URL</label>
+      <input id="teams-webhook" type="url" placeholder="https://…logic.azure.com/… or https://…powerplatform.com/…">
+      <label for="teams-link">Link to full guide (optional)</label>
+      <input id="teams-link" type="url" placeholder="https://…">
+      <div class="inline"><button id="teams-post" class="btn btn-primary" type="button">Post to Teams</button></div>
+    </section>
+
+    <div class="dialog-actions"><button id="teams-close" class="btn" type="button">Close</button></div>
+  </dialog>
+
+  <dialog id="note-dialog">
+    <form method="dialog">
+      <h3>Add a note step</h3>
+      <label for="note-title">Title</label>
+      <input id="note-title" type="text" required>
+      <label for="note-desc">Details</label>
+      <textarea id="note-desc" rows="4"></textarea>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-ghost" formnovalidate>Cancel</button>
+        <button value="ok" class="btn btn-primary">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="review.js"></script>
+</body>
+</html>

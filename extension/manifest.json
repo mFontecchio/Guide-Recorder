@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "Guide Recorder",
+  "short_name": "Guide Recorder",
+  "version": "1.0.0",
+  "description": "Record point-and-click how-to guides with screenshots, edit them, and export as video, screenshots, HTML, Markdown, PDF or Teams.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "unlimitedStorage", "tabs", "scripting", "sidePanel", "clipboardWrite"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Guide Recorder",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/sidepanel.html"
+  },
+  "commands": {
+    "toggle-pause": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Pause or resume the current recording"
+    },
+    "take-snapshot": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Add a screenshot step of the current page"
+    }
+  }
+}

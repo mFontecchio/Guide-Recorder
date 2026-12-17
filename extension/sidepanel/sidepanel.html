@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Guide Recorder</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="panel-header">
+    <img src="../icons/icon-32.png" alt="" width="20" height="20">
+    <h1>Guide Recorder</h1>
+  </header>
+
+  <!-- Idle view -->
+  <section id="idle-view" hidden>
+    <form id="start-form" class="card">
+      <label for="guide-title">New guide</label>
+      <input id="guide-title" type="text" placeholder="e.g. Add a step to an Octopus deployment process" autocomplete="off">
+      <button type="submit" class="btn btn-record"><span class="dot"></span>Start recording this tab</button>
+      <p class="hint">Click through the task in the page. Every click, typed value and selection becomes a step with a screenshot.</p>
+    </form>
+
+    <div class="section-head">
+      <h2>Saved guides</h2>
+      <label class="btn btn-ghost btn-sm" title="Import a .guide.json file">
+        Import
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </label>
+    </div>
+    <ul id="guide-list" class="guide-list"></ul>
+    <p id="empty-library" class="muted" hidden>No guides yet.</p>
+
+    <details class="settings">
+      <summary>Settings</summary>
+      <label class="check"><input type="checkbox" id="mask-all"> Hide all typed values (show "Enter the value in …")</label>
+      <label class="check"><input type="checkbox" id="hold-clicks"> Take the screenshot before the page reacts to a click (recommended)</label>
+      <p class="hint">Holding the click briefly (under a second) makes each screenshot show what to click rather than what happened after. Turn it off if a site misbehaves while recording.</p>
+      <p class="hint">Password fields are always hidden. Shortcuts: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> pause/resume, <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> screenshot step.</p>
+    </details>
+  </section>
+
+  <!-- Recording view -->
+  <section id="rec-view" hidden>
+    <div class="rec-bar card">
+      <div class="rec-status">
+        <span id="rec-pill" class="pill"></span>
+        <strong id="rec-title" class="rec-title"></strong>
+      </div>
+      <div class="rec-actions">
+        <button id="btn-pause" class="btn" type="button"></button>
+        <button id="btn-snapshot" class="btn" type="button" title="Add a screenshot of the page as a step (Alt+Shift+S)">Screenshot</button>
+        <button id="btn-note" class="btn" type="button" title="Add a text-only step">Note</button>
+        <button id="btn-stop" class="btn btn-primary" type="button">Finish &amp; review</button>
+      </div>
+    </div>
+
+    <div id="position-banner" class="banner" hidden>
+      <span id="position-text"></span>
+      <button id="btn-position-cancel" class="btn btn-sm btn-ghost" type="button">Back to end</button>
+    </div>
+
+    <ol id="step-list" class="step-list"></ol>
+    <p id="empty-steps" class="muted" hidden>Click something in the page to record the first step.</p>
+  </section>
+
+  <dialog id="note-dialog">
+    <form method="dialog" id="note-form">
+      <h3>Add a note step</h3>
+      <label for="note-title">Title</label>
+      <input id="note-title" type="text" required>
+      <label for="note-desc">Details</label>
+      <textarea id="note-desc" rows="4"></textarea>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-ghost" formnovalidate>Cancel</button>
+        <button value="ok" class="btn btn-primary">Add</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
