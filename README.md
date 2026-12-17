@@ -1,75 +1,36 @@
 # Guide Recorder
 
-A Chrome extension for recording step-by-step how-to guides in the browser. You click through a task once (for example, adding a step to an Octopus Deploy process) and every click, typed value and selection becomes a step with an annotated screenshot. You can then review and edit the guide and export it as a video, a set of screenshots, an HTML page, Markdown, PDF, a JSON project file, or share it to Microsoft Teams.
+A Chrome extension for recording step-by-step how-to guides in the browser. You click through a task once and every click, typed value and selection becomes a step with an annotated screenshot. You can then review and edit the guide and export it as a video, a set of screenshots, an HTML page, Markdown, PDF, a JSON project file, or share it to Microsoft Teams.
 
 Everything stays on your machine. Guides are stored in the extension's local browser storage and nothing is sent anywhere unless you post to a Teams webhook.
 
-## Install (unpacked)
+## Install
+
+### Chrome Web Store
+
+Install Guide Recorder from the Chrome Web Store, then pin it to your toolbar. Clicking the toolbar icon opens the recorder in the side panel. Updates are delivered automatically through the store.
+
+### Microsoft Edge
+
+Guide Recorder also works in Microsoft Edge (tested on Edge 159). Install it from the Chrome Web Store (turn on **Allow extensions from other stores** when Edge prompts) or from Microsoft Edge Add-ons. Clicking the toolbar icon opens the recorder in Edge's side pane.
+
+### Install from source (development)
+
+To run a local checkout:
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select the [`extension`](extension) folder.
 4. Pin Guide Recorder to the toolbar. Clicking its icon opens the recorder in the side panel.
 
-### Sharing through Teams or a shared folder
-
-Run `npm run package`. It writes `dist/GuideRecorder-<version>.zip`, which contains a `GuideRecorder` folder with the extension and an `INSTALL.txt` for users. Send the ZIP. Each user:
-
-1. Extracts it to a folder on their own PC that they will keep, such as `Documents\GuideRecorder`. The browser loads the extension from that folder every time it starts, so avoid Downloads and network shares.
-2. Opens `chrome://extensions` or `edge://extensions`, turns on **Developer mode**, clicks **Load unpacked** and selects the `GuideRecorder` folder.
-
-To update, users overwrite the files in the same folder and click the reload icon on the extensions page. Their saved guides are kept. Removing the extension deletes its saved guides, so they should not uninstall it to update.
-
-The manifest includes the public half of `keys/guide-recorder.pem` (`key` field). It gives every install the same extension ID (`lgflicekbghebahiekljfmaddiccjnlh`) no matter where the folder is, and it matches the ID of the signed `.crx` described below.
-
-Developer mode has to stay on, and the browser may show a notice about developer-mode extensions. If a PC's policy blocks Developer mode, that user needs the policy-based install below.
-
-### Chrome Web Store
-
-The repository includes GitHub Actions workflows for publishing to the Chrome Web Store: `ci.yml` runs tests and builds both ZIPs on every push and pull request, and `publish.yml` uploads and submits a new version when you push a tag such as `v1.0.1`. The one-time setup (developer account, first manual upload, API credentials, GitHub environment) and all listing text, permission justifications and privacy answers are in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md). The privacy policy is [PRIVACY.md](PRIVACY.md), and how to report security issues is in [SECURITY.md](SECURITY.md).
-
-Never commit signing keys (`*.pem`) or packed builds (`*.crx`); `.gitignore` blocks them. Chrome's **Pack extension** button writes `extension.pem` and `extension.crx` next to the folder, so use `npm run pack:crx` instead.
-
-### Internal distribution with a web host (no extension store)
-
-Chrome and Edge only install packaged (`.crx`) extensions from outside a store when IT policy allows it. Users can't just double-click a `.crx`. When a web host is available, the better setup is to host the package on an internal web server and push it with policy, which also gives automatic updates.
-
-1. Build the package, pointing it at the folder where it will be hosted:
-
-   ```powershell
-   npm run pack:crx -- --base-url https://intranet.example.com/guide-recorder/
-   ```
-
-   This writes `dist/selfhost/` with the signed `guide-recorder-<version>.crx`, `updates.xml`, `policy.txt` (the extension ID and the policy values) and `install-policy.reg` (a sample for testing on a single PC).
-
-2. Copy `updates.xml` and the `.crx` to that URL. Any internal IIS site or static file host works. Serve `.crx` as `application/x-chrome-extension`, and make sure the files can be downloaded without an interactive login.
-
-3. Ask IT to add the value from `policy.txt` to these policies, through Group Policy or Intune:
-   - Chrome: `ExtensionInstallForcelist`
-   - Edge: "Control which extensions are installed silently"
-
-   The extension then installs on its own on the next policy refresh, and users cannot remove it. If you want people to opt in instead, set `ExtensionInstallSources` and `ExtensionInstallAllowlist` as shown in `policy.txt`. Users then open the `.crx` link and accept the prompt.
-
-Policy installs only work on domain-joined or Intune-managed Windows devices; unmanaged PCs ignore them.
-
-To release an update, bump `version` in `extension/manifest.json`, run `npm run pack:crx` with the same URL, and replace both files on the server. Browsers check for updates every few hours.
-
-The signing key `keys/guide-recorder.pem` already exists and is ignored by git. Back it up somewhere secure. The extension ID comes from this key. If you lose it, the next build gets a new ID: the policy has to be updated, and users lose the guides saved under the old ID.
-
-Users who already loaded the unpacked folder have the same extension ID. Removing the unpacked copy deletes its guides, so have them export important guides as JSON before switching to the policy-installed version, then import them.
-
-### Microsoft Edge
-
-The same `extension` folder works in Edge (tested on Edge 159). Load it from `edge://extensions` with **Developer mode** on. The recorder opens in Edge's side pane when you click the toolbar icon. To share it across an organization, publish the packaged ZIP to Microsoft Edge Add-ons or deploy it through Intune/Group Policy. Users can also install it from the Chrome Web Store after allowing extensions from other stores.
-
 ## Recording a guide
 
-1. Open the page where the task starts, such as your Octopus project's **Process** page.
+1. Open the page where the task starts.
 2. Open the side panel, give the guide a name and click **Start recording this tab**. The first step is a screenshot of the starting page.
 3. Do the task normally. Each action becomes a step:
-   - Clicks: `Click the "Add Step" button`, `Open the "Variables" tab`, `Click the "Process" link`
-   - Typing: `Type "Run DB migrations" in "Step name"` (merged with the click on that field)
-   - Selects: `Select "Production" from "Environment"`
+   - Clicks: `Click the "New Project" button`, `Open the "Settings" tab`, `Click the "Documentation" link`
+   - Typing: `Type "Quarterly review" in "Project name"` (merged with the click on that field)
+   - Selects: `Select "Public" from "Visibility"`
    - Password fields are never recorded. They appear as `Enter the value in "API key"`.
 4. Use the side panel while recording:
 
@@ -77,7 +38,7 @@ The same `extension` folder works in Edge (tested on Edge 159). Load it from `ed
 | --- | --- |
 | Pause / Resume | Stops capturing clicks until you resume. Shortcut `Alt+Shift+P`. |
 | Screenshot | Adds the current page as a step without clicking anything. Shortcut `Alt+Shift+S`. |
-| Note | Adds a text-only step, for example "Wait for the release to be created". |
+| Note | Adds a text-only step, for example "Wait for the upload to finish". |
 | Retake (per step) | Replaces that step's screenshot with the page as it looks now. |
 | Re-record (per step) | Your next action replaces that step. |
 | Insert after (per step) | New steps go after that step instead of at the end. **Back to end** returns to normal. |
@@ -145,8 +106,12 @@ Teams limits a message to about 28 KB, so the webhook posts an Adaptive Card wit
 
 - Chrome internal pages (`chrome://`, the Chrome Web Store) cannot be recorded.
 - Clicks inside iframes are not recorded. Use **Screenshot** to capture those screens.
-- Typing inside rich code editors (for example, Octopus script editors) is not detected as a value. Add a description to that step or a note step instead.
+- Typing inside rich code editors is not detected as a value. Add a description to that step or a note step instead.
 - Native dropdown menus are drawn by the operating system and do not appear in screenshots. The selected value appears in the step title and in the following screenshot.
+
+## Privacy and security
+
+The privacy policy is in [PRIVACY.md](PRIVACY.md). To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ## Development
 
@@ -168,11 +133,14 @@ npm install
 npm test                      # unit tests
 $env:HEADED = "1"; npm run test:e2e   # end-to-end, needs a desktop session
 npm run icons                 # regenerate icons (needs Python with Pillow)
-npm run package               # build dist/GuideRecorder-<version>.zip for sharing
+npm run store:assets          # regenerate Chrome Web Store screenshots and promo tile
 npm run package:store         # build dist/guide-recorder-<version>-store.zip for the Chrome Web Store
 node scripts/check-manifest.mjs              # validate the manifest against store limits
 node scripts/cws-publish.mjs --status        # store item status (needs CWS_* environment variables)
-npm run pack:crx -- --base-url <url>   # signed .crx + update/policy files for internal hosting
 ```
 
 The end-to-end test must run headed because headless Chrome cannot read back tab screenshots. Set `CHROMIUM_PATH` to use a specific Chromium build, for example one already in the Playwright cache, or Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`).
+
+### Publishing
+
+GitHub Actions handles Chrome Web Store releases: `ci.yml` runs tests and builds the store package on every push and pull request, and `publish.yml` uploads and submits a new version when you push a tag such as `v1.0.1`. Store listing text, permission justifications, privacy answers, and the one-time publishing setup are documented in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md).
