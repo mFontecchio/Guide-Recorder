@@ -72,7 +72,9 @@ mkdirSync(outDir, { recursive: true });
 cpSync(join(root, 'extension'), buildDir, { recursive: true });
 
 // update_url lets installed copies find new versions on the internal server.
+// The signed package carries its own key, so the manifest key used for unpacked installs is dropped.
 manifest.update_url = `${baseUrl}updates.xml`;
+delete manifest.key;
 writeFileSync(join(buildDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
 // A throwaway profile keeps packing independent of any browser window already open.

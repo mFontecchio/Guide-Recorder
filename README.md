@@ -11,11 +11,22 @@ Everything stays on your machine. Guides are stored in the extension's local bro
 3. Click **Load unpacked** and select the [`extension`](extension) folder.
 4. Pin Guide Recorder to the toolbar. Clicking its icon opens the recorder in the side panel.
 
-To produce a ZIP for sharing, run `npm run package`. It writes `dist/guide-recorder-<version>.zip`.
+### Sharing through Teams or a shared folder
 
-### Internal distribution (no extension store)
+Run `npm run package`. It writes `dist/GuideRecorder-<version>.zip`, which contains a `GuideRecorder` folder with the extension and an `INSTALL.txt` for users. Send the ZIP. Each user:
 
-Chrome and Edge only install packaged (`.crx`) extensions from outside a store when IT policy allows it. Users can't just double-click a `.crx`. The supported setup is to host the package on an internal web server and push it with policy, which also gives automatic updates.
+1. Extracts it to a folder on their own PC that they will keep, such as `Documents\GuideRecorder`. The browser loads the extension from that folder every time it starts, so avoid Downloads and network shares.
+2. Opens `chrome://extensions` or `edge://extensions`, turns on **Developer mode**, clicks **Load unpacked** and selects the `GuideRecorder` folder.
+
+To update, users overwrite the files in the same folder and click the reload icon on the extensions page. Their saved guides are kept. Removing the extension deletes its saved guides, so they should not uninstall it to update.
+
+The manifest includes the public half of `keys/guide-recorder.pem` (`key` field). It gives every install the same extension ID (`lgflicekbghebahiekljfmaddiccjnlh`) no matter where the folder is, and it matches the ID of the signed `.crx` described below.
+
+Developer mode has to stay on, and the browser may show a notice about developer-mode extensions. If a PC's policy blocks Developer mode, that user needs the policy-based install below.
+
+### Internal distribution with a web host (no extension store)
+
+Chrome and Edge only install packaged (`.crx`) extensions from outside a store when IT policy allows it. Users can't just double-click a `.crx`. When a web host is available, the better setup is to host the package on an internal web server and push it with policy, which also gives automatic updates.
 
 1. Build the package, pointing it at the folder where it will be hosted:
 
@@ -37,9 +48,9 @@ Policy installs only work on domain-joined or Intune-managed Windows devices; un
 
 To release an update, bump `version` in `extension/manifest.json`, run `npm run pack:crx` with the same URL, and replace both files on the server. Browsers check for updates every few hours.
 
-The first run creates the signing key `keys/guide-recorder.pem`. It is ignored by git. Back it up somewhere secure. The extension ID comes from this key. If you lose it, the next build gets a new ID: the policy has to be updated, and users lose the guides saved under the old ID.
+The signing key `keys/guide-recorder.pem` already exists and is ignored by git. Back it up somewhere secure. The extension ID comes from this key. If you lose it, the next build gets a new ID: the policy has to be updated, and users lose the guides saved under the old ID.
 
-Small pilots can use **Load unpacked** with the shared `extension` folder (or the unzipped `npm run package` output). That needs no IT involvement, but Developer mode must stay on, the browser shows a developer-mode warning, and there are no automatic updates. Guides saved under an unpacked install stay with that install's extension ID, so export them as JSON before moving to the policy-installed version, then import them.
+Users who already loaded the unpacked folder have the same extension ID. Removing the unpacked copy deletes its guides, so have them export important guides as JSON before switching to the policy-installed version, then import them.
 
 ### Microsoft Edge
 
@@ -151,7 +162,7 @@ npm install
 npm test                      # unit tests
 $env:HEADED = "1"; npm run test:e2e   # end-to-end, needs a desktop session
 npm run icons                 # regenerate icons (needs Python with Pillow)
-npm run package               # build dist/guide-recorder-<version>.zip
+npm run package               # build dist/GuideRecorder-<version>.zip for sharing
 npm run pack:crx -- --base-url <url>   # signed .crx + update/policy files for internal hosting
 ```
 

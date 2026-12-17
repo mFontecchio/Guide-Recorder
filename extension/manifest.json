@@ -4,9 +4,19 @@
   "short_name": "Guide Recorder",
   "version": "1.0.0",
   "description": "Record point-and-click how-to guides with screenshots, edit them, and export as video, screenshots, HTML, Markdown, PDF or Teams.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApcLOhGqJcRkeT8tbzSSlwyiM3AhMfJZDiQ+vvfOHGB0hHmz2rvjZbg80bzWN4fo7IWJ1QZo96MJ4V1sYRHg0i/aq7+4o9cr/QPBSbpG4GY/m7KfloZu218KKmk0HerhEly7N/vH5SKHwRSeCZecKjbvSqfBiVH0Wbbkr09tTerojFvs+kofZYKH7rwGLnMfudbtySEJhed9aqn6j6O4MA6mdgxUITO8a+WSwPc+iLybEwy7m4pRWpxsV53v7eevuj2sK9y3tt0qqRju1uBlbSj8ucGqF8H1tbjsQYyog7nUiOdvDJWgh+MHRcVFXaJikXPTly6T2SuGGtIU4I6ZfDwIDAQAB",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "unlimitedStorage", "tabs", "scripting", "sidePanel", "clipboardWrite"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "tabs",
+    "scripting",
+    "sidePanel",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"
@@ -31,11 +41,15 @@
   },
   "commands": {
     "toggle-pause": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
       "description": "Pause or resume the current recording"
     },
     "take-snapshot": {
-      "suggested_key": { "default": "Alt+Shift+S" },
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
       "description": "Add a screenshot step of the current page"
     }
   }
