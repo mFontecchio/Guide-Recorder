@@ -66,13 +66,19 @@ export function createImageUrlCache(getImage) {
 
 export function debounce(fn, ms) {
   let t = null;
+  let pending = null;
   const wrapped = (...args) => {
+    pending = args;
     clearTimeout(t);
-    t = setTimeout(() => fn(...args), ms);
+    t = setTimeout(() => wrapped.flush(), ms);
   };
-  wrapped.flush = (...args) => {
+  // Runs the pending call now, if there is one.
+  wrapped.flush = () => {
     clearTimeout(t);
-    fn(...args);
+    if (!pending) return undefined;
+    const args = pending;
+    pending = null;
+    return fn(...args);
   };
   return wrapped;
 }

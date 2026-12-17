@@ -46,6 +46,8 @@ function notifyChanged() {
 }
 
 async function mutate(fn, { rerenderList = true, rerenderEditor = true } = {}) {
+  // Save typed text first so a re-render can't show stale field values.
+  await flushTextSaves();
   const saved = await updateGuide(guideId, (g) => {
     fn(g);
     return g;
@@ -124,6 +126,7 @@ async function renderList() {
 
 async function select(id) {
   if (id === selectedId) return;
+  await flushTextSaves();
   selectedId = id;
   await renderList();
   await renderEditor();
@@ -316,6 +319,10 @@ const saveGuideMeta = debounce(() => mutate((g) => {
   g.title = $('guide-title').value.trim() || 'Untitled guide';
   g.description = $('guide-desc').value;
 }, { rerenderList: false, rerenderEditor: false }).then(() => { document.title = `${guide.title} · Guide Recorder`; }), 400);
+
+async function flushTextSaves() {
+  await Promise.all([saveTitle.flush(), saveDesc.flush(), saveGuideMeta.flush()]);
+}
 
 $('ed-title').addEventListener('input', (e) => saveTitle(selectedId, e.target.value));
 $('ed-desc').addEventListener('input', (e) => { autoGrow(e.target); saveDesc(selectedId, e.target.value); });

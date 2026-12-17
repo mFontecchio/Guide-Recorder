@@ -24,6 +24,12 @@ The manifest includes the public half of `keys/guide-recorder.pem` (`key` field)
 
 Developer mode has to stay on, and the browser may show a notice about developer-mode extensions. If a PC's policy blocks Developer mode, that user needs the policy-based install below.
 
+### Chrome Web Store
+
+The repository includes GitHub Actions workflows for publishing to the Chrome Web Store: `ci.yml` runs tests and builds both ZIPs on every push and pull request, and `publish.yml` uploads and submits a new version when you push a tag such as `v1.0.1`. The one-time setup (developer account, first manual upload, API credentials, GitHub environment) and all listing text, permission justifications and privacy answers are in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md). The privacy policy is [PRIVACY.md](PRIVACY.md), and how to report security issues is in [SECURITY.md](SECURITY.md).
+
+Never commit signing keys (`*.pem`) or packed builds (`*.crx`); `.gitignore` blocks them. Chrome's **Pack extension** button writes `extension.pem` and `extension.crx` next to the folder, so use `npm run pack:crx` instead.
+
 ### Internal distribution with a web host (no extension store)
 
 Chrome and Edge only install packaged (`.crx`) extensions from outside a store when IT policy allows it. Users can't just double-click a `.crx`. When a web host is available, the better setup is to host the package on an internal web server and push it with policy, which also gives automatic updates.
@@ -163,6 +169,9 @@ npm test                      # unit tests
 $env:HEADED = "1"; npm run test:e2e   # end-to-end, needs a desktop session
 npm run icons                 # regenerate icons (needs Python with Pillow)
 npm run package               # build dist/GuideRecorder-<version>.zip for sharing
+npm run package:store         # build dist/guide-recorder-<version>-store.zip for the Chrome Web Store
+node scripts/check-manifest.mjs              # validate the manifest against store limits
+node scripts/cws-publish.mjs --status        # store item status (needs CWS_* environment variables)
 npm run pack:crx -- --base-url <url>   # signed .crx + update/policy files for internal hosting
 ```
 

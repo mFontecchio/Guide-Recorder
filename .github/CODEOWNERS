@@ -1,0 +1,5 @@
+# Changes to these paths need review from the owner when branch rules require code owner review.
+*                       @mFontecchio
+/.github/               @mFontecchio
+/extension/manifest.json @mFontecchio
+/scripts/               @mFontecchio

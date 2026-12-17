@@ -3,3 +3,9 @@ dist/
 tests/e2e/output/
 documentation/agent-memory.md
 keys/
+
+# Signing keys and packed builds must never be committed
+*.pem
+*.crx
+.env
+.env.*

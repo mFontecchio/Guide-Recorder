@@ -132,6 +132,11 @@ try {
   await site.click('#save');
   let guide = await waitSteps(7, 'password + save');
   console.log('recorded:', guide.steps.map((s) => s.title));
+  if (process.env.STORE_ASSETS) {
+    await sleep(500);
+    await site.screenshot({ path: join(outDir, 'store-raw-site.png'), clip: { x: 0, y: 0, width: 880, height: 800 } });
+    await panel.screenshot({ path: join(outDir, 'store-raw-panel.png'), clip: { x: 0, y: 0, width: 400, height: 800 } });
+  }
 
   assert.match(guide.steps[0].title, /^Open "Deployment process/);
   assert.equal(guide.steps[1].title, 'Open the "Process" tab');
@@ -192,7 +197,7 @@ try {
   });
   assert.equal(reviewTab.windowId, windowId, 'review tab should open in the recording window');
   assert.equal(reviewTab.type, 'normal');
-  await review.setViewportSize({ width: 1400, height: 900 });
+  await review.setViewportSize({ width: 1280, height: 800 });
   await review.waitForSelector('#step-editor:not([hidden])');
   await review.waitForFunction(() => document.querySelectorAll('#step-list .step-item').length === 9);
 
@@ -207,6 +212,8 @@ try {
   await review.mouse.move(box.x + 200, box.y + 60, { steps: 5 });
   await review.mouse.up();
   await sleep(800);
+  assert.equal(await review.inputValue('#ed-title'), 'Name the step "Run DB migrations"', 'editor must not revert the typed title');
+  assert.equal(await review.inputValue('#ed-desc'), 'Use a descriptive name so the team can find it later.');
   await review.screenshot({ path: join(outDir, 'review.png') });
 
   // Reorder with the move buttons.

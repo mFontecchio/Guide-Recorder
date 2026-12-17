@@ -1,6 +1,10 @@
-// Builds dist/GuideRecorder-<version>.zip for sharing through Teams or a shared folder.
-// The ZIP holds one "GuideRecorder" folder with the extension and INSTALL.txt, which
-// users load with "Load unpacked" in Chrome or Edge.
+// Builds the extension ZIPs.
+//   node scripts/package.mjs          dist/GuideRecorder-<version>.zip for sharing through Teams
+//                                     or a shared folder: a "GuideRecorder" folder plus INSTALL.txt,
+//                                     loaded with "Load unpacked".
+//   node scripts/package.mjs --store  dist/guide-recorder-<version>-store.zip for the Chrome Web
+//                                     Store: manifest at the root and no "key" field (the store
+//                                     signs the package with its own key).
 import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const extDir = join(root, 'extension');
 const manifest = JSON.parse(readFileSync(join(extDir, 'manifest.json'), 'utf8'));
 const folder = 'GuideRecorder';
+const outDir = join(root, 'dist');
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -17,6 +22,23 @@ function walk(dir) {
     if (name.startsWith('.')) return [];
     return statSync(full).isDirectory() ? walk(full) : [full];
   });
+}
+
+const extFiles = (prefix) => walk(extDir).map((file) => {
+  const name = relative(extDir, file).split('\\').join('/');
+  return { name: `${prefix}${name}`, data: new Uint8Array(readFileSync(file)) };
+});
+
+if (process.argv.includes('--store')) {
+  const { key: _key, ...storeManifest } = manifest;
+  const entries = extFiles('').map((e) =>
+    e.name === 'manifest.json' ? { name: e.name, data: JSON.stringify(storeManifest, null, 2) + '\n' } : e
+  );
+  mkdirSync(outDir, { recursive: true });
+  const out = join(outDir, `guide-recorder-${manifest.version}-store.zip`);
+  writeFileSync(out, await createZip(entries));
+  console.log(`wrote ${relative(root, out)} (${entries.length} files)`);
+  process.exit(0);
 }
 
 const install = `Guide Recorder ${manifest.version}
@@ -63,15 +85,8 @@ NOTES
   anything else sensitive before sharing.
 `.replace(/\n/g, '\r\n');
 
-const entries = [
-  ...walk(extDir).map((file) => ({
-    name: `${folder}/${relative(extDir, file).split('\\').join('/')}`,
-    data: new Uint8Array(readFileSync(file))
-  })),
-  { name: `${folder}/INSTALL.txt`, data: install }
-];
+const entries = [...extFiles(`${folder}/`), { name: `${folder}/INSTALL.txt`, data: install }];
 
-const outDir = join(root, 'dist');
 mkdirSync(outDir, { recursive: true });
 const out = join(outDir, `GuideRecorder-${manifest.version}.zip`);
 writeFileSync(out, await createZip(entries));

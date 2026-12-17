@@ -1,0 +1,77 @@
+name: Publish to Chrome Web Store
+
+# Push a tag that matches the manifest version (e.g. v1.0.1) to build, upload and submit
+# for review. Run manually with "upload only" to send a draft without submitting it.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      upload_only:
+        description: Upload as a draft without submitting for review
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the store credentials. Add required reviewers on this environment to approve each release.
+    environment: chrome-web-store
+    permissions:
+      contents: write # create the GitHub release
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # Install scripts are skipped: nothing here needs them, and the publish job handles store credentials.
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+      - name: Check manifest and tag
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: node scripts/check-manifest.mjs --tag "$TAG"
+
+      - name: Build packages
+        run: |
+          npm run package
+          npm run package:store
+
+      - name: Upload to Chrome Web Store
+        env:
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          UPLOAD_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_only }}
+        run: |
+          zip=$(ls dist/*-store.zip)
+          if [ "$UPLOAD_ONLY" = "true" ]; then
+            node scripts/cws-publish.mjs "$zip" --upload-only
+          else
+            node scripts/cws-publish.mjs "$zip"
+          fi
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "Guide Recorder $TAG" --generate-notes --verify-tag

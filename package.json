@@ -8,7 +8,9 @@
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "node tests/e2e/run.mjs",
     "icons": "python scripts/make_icons.py",
+    "store:assets": "node scripts/capture-store-screenshots.mjs && python scripts/store_assets.py",
     "package": "node scripts/package.mjs",
+    "package:store": "node scripts/package.mjs --store",
     "pack:crx": "node scripts/pack-crx.mjs"
   },
   "devDependencies": {
