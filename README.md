@@ -13,6 +13,38 @@ Everything stays on your machine. Guides are stored in the extension's local bro
 
 To produce a ZIP for sharing, run `npm run package`. It writes `dist/guide-recorder-<version>.zip`.
 
+### Internal distribution (no extension store)
+
+Chrome and Edge only install packaged (`.crx`) extensions from outside a store when IT policy allows it. Users can't just double-click a `.crx`. The supported setup is to host the package on an internal web server and push it with policy, which also gives automatic updates.
+
+1. Build the package, pointing it at the folder where it will be hosted:
+
+   ```powershell
+   npm run pack:crx -- --base-url https://intranet.example.com/guide-recorder/
+   ```
+
+   This writes `dist/selfhost/` with the signed `guide-recorder-<version>.crx`, `updates.xml`, `policy.txt` (the extension ID and the policy values) and `install-policy.reg` (a sample for testing on a single PC).
+
+2. Copy `updates.xml` and the `.crx` to that URL. Any internal IIS site or static file host works. Serve `.crx` as `application/x-chrome-extension`, and make sure the files can be downloaded without an interactive login.
+
+3. Ask IT to add the value from `policy.txt` to these policies, through Group Policy or Intune:
+   - Chrome: `ExtensionInstallForcelist`
+   - Edge: "Control which extensions are installed silently"
+
+   The extension then installs on its own on the next policy refresh, and users cannot remove it. If you want people to opt in instead, set `ExtensionInstallSources` and `ExtensionInstallAllowlist` as shown in `policy.txt`. Users then open the `.crx` link and accept the prompt.
+
+Policy installs only work on domain-joined or Intune-managed Windows devices; unmanaged PCs ignore them.
+
+To release an update, bump `version` in `extension/manifest.json`, run `npm run pack:crx` with the same URL, and replace both files on the server. Browsers check for updates every few hours.
+
+The first run creates the signing key `keys/guide-recorder.pem`. It is ignored by git. Back it up somewhere secure. The extension ID comes from this key. If you lose it, the next build gets a new ID: the policy has to be updated, and users lose the guides saved under the old ID.
+
+Small pilots can use **Load unpacked** with the shared `extension` folder (or the unzipped `npm run package` output). That needs no IT involvement, but Developer mode must stay on, the browser shows a developer-mode warning, and there are no automatic updates. Guides saved under an unpacked install stay with that install's extension ID, so export them as JSON before moving to the policy-installed version, then import them.
+
+### Microsoft Edge
+
+The same `extension` folder works in Edge (tested on Edge 159). Load it from `edge://extensions` with **Developer mode** on. The recorder opens in Edge's side pane when you click the toolbar icon. To share it across an organization, publish the packaged ZIP to Microsoft Edge Add-ons or deploy it through Intune/Group Policy. Users can also install it from the Chrome Web Store after allowing extensions from other stores.
+
 ## Recording a guide
 
 1. Open the page where the task starts, such as your Octopus project's **Process** page.
@@ -120,6 +152,7 @@ npm test                      # unit tests
 $env:HEADED = "1"; npm run test:e2e   # end-to-end, needs a desktop session
 npm run icons                 # regenerate icons (needs Python with Pillow)
 npm run package               # build dist/guide-recorder-<version>.zip
+npm run pack:crx -- --base-url <url>   # signed .crx + update/policy files for internal hosting
 ```
 
-The end-to-end test must run headed because headless Chrome cannot read back tab screenshots. Set `CHROMIUM_PATH` to use a specific Chromium build, for example one already in the Playwright cache.
+The end-to-end test must run headed because headless Chrome cannot read back tab screenshots. Set `CHROMIUM_PATH` to use a specific Chromium build, for example one already in the Playwright cache, or Edge (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`).
