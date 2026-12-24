@@ -14,6 +14,6 @@
     "pack:crx": "node scripts/pack-crx.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.50.0"
+    "playwright": "^1.66.1"
   }
 }
